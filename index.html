@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freight Monitoring Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1a2f5e;
+    --blue: #1e5fb4;
+    --blue-light: #2f7cf6;
+    --green: #1e8a4c;
+    --green-light: #27a85e;
+    --red: #c0392b;
+    --red-light: #e74c3c;
+    --orange: #d35400;
+    --orange-light: #e67e22;
+    --amber: #f39c12;
+    --bg: #eef2f7;
+    --card: #ffffff;
+    --text: #1a2535;
+    --muted: #6c7a8d;
+    --border: #d4dce8;
+    --shadow: 0 2px 12px rgba(30,55,100,0.10);
+    --shadow-lg: 0 6px 28px rgba(30,55,100,0.14);
+    --radius: 10px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Exo 2', sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+  /* ── LOGIN PAGE ─────────────────────────── */
+  #login-page {
+    display:flex; align-items:center; justify-content:center;
+    min-height:100vh;
+    background: linear-gradient(135deg, #0f1c3a 0%, #1a2f5e 50%, #1e5fb4 100%);
+    position:relative; overflow:hidden;
+  }
+  #login-page::before {
+    content:''; position:absolute; inset:0;
+    background: radial-gradient(ellipse at 20% 80%, rgba(30,95,180,0.3) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(46,168,94,0.15) 0%, transparent 50%);
+  }
+  .login-grid {
+    position:absolute; inset:0; overflow:hidden; pointer-events:none;
+    background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 50px 50px;
+  }
+  .login-box {
+    position:relative; z-index:1;
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 48px 44px;
+    width: 420px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.35);
+    animation: fadeUp 0.6s ease both;
+  }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:none} }
+  .login-logo {
+    display:flex; align-items:center; gap:12px; margin-bottom:10px;
+  }
+  .login-logo-icon {
+    width:48px; height:48px; background:var(--blue-light);
+    border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:22px;
+  }
+  .login-logo h1 {
+    font-family:'Rajdhani', sans-serif;
+    font-size:22px; font-weight:700; color:#fff; letter-spacing:0.5px;
+    line-height:1.2;
+  }
+  .login-logo span { color:rgba(255,255,255,0.55); font-size:12px; font-weight:400; display:block; }
+  .login-divider { height:1px; background:rgba(255,255,255,0.1); margin:22px 0; }
+  .login-title { color:#fff; font-size:17px; font-weight:600; margin-bottom:6px; }
+  .login-sub { color:rgba(255,255,255,0.5); font-size:13px; margin-bottom:26px; }
+  .form-group { margin-bottom:18px; }
+  .form-group label { display:block; color:rgba(255,255,255,0.7); font-size:12px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; margin-bottom:7px; }
+  .form-group input {
+    width:100%; padding:12px 16px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);
+    border-radius:8px; color:#fff; font-size:14px; font-family:'Exo 2', sans-serif;
+    outline:none; transition:all 0.2s;
+  }
+  .form-group input::placeholder { color:rgba(255,255,255,0.3); }
+  .form-group input:focus { border-color:var(--blue-light); background:rgba(47,124,246,0.12); }
+  .login-hint { color:rgba(255,255,255,0.35); font-size:11.5px; margin-top:5px; }
+  .login-btn {
+    width:100%; padding:13px;
+    background: linear-gradient(135deg, var(--blue-light), #1a52c8);
+    border:none; border-radius:8px; color:#fff;
+    font-family:'Rajdhani', sans-serif; font-size:16px; font-weight:700;
+    letter-spacing:1px; cursor:pointer; transition:all 0.2s;
+    margin-top:6px;
+  }
+  .login-btn:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(47,124,246,0.4); }
+  .login-btn:active { transform:none; }
+  .login-error { color:#ff6b6b; font-size:13px; text-align:center; margin-top:12px; display:none; }
+
+  /* ── DASHBOARD ─────────────────────────── */
+  #dashboard { display:none; }
+
+  /* Navbar */
+  .navbar {
+    background: linear-gradient(90deg, #132248, var(--navy));
+    color:#fff; padding:0 24px; height:58px;
+    display:flex; align-items:center; justify-content:space-between;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+    position:sticky; top:0; z-index:100;
+  }
+  .nav-brand { display:flex; align-items:center; gap:10px; }
+  .nav-brand-icon { font-size:22px; }
+  .nav-brand h1 { font-family:'Rajdhani', sans-serif; font-size:20px; font-weight:700; letter-spacing:0.5px; }
+  .nav-right { display:flex; align-items:center; gap:18px; }
+  .nav-btn {
+    display:flex; align-items:center; gap:7px; padding:7px 13px;
+    background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.15);
+    border-radius:7px; color:#fff; font-size:13px; cursor:pointer;
+    font-family:'Exo 2', sans-serif; transition:background 0.2s;
+  }
+  .nav-btn:hover { background:rgba(255,255,255,0.18); }
+  .nav-bell { position:relative; }
+  .badge {
+    position:absolute; top:-5px; right:-5px;
+    background:var(--red-light); color:#fff;
+    border-radius:50%; width:17px; height:17px;
+    font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center;
+  }
+  .logout-btn {
+    padding:7px 14px; background:rgba(231,76,60,0.2); border:1px solid rgba(231,76,60,0.4);
+    border-radius:7px; color:#ff8a80; font-size:13px; cursor:pointer;
+    font-family:'Exo 2', sans-serif; transition:all 0.2s;
+  }
+  .logout-btn:hover { background:rgba(231,76,60,0.35); }
+
+  /* Content */
+  .content { padding:20px 22px; max-width:1400px; margin:0 auto; }
+
+  /* KPI Row */
+  .kpi-row { display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+  .kpi-card {
+    flex:1; min-width:160px; padding:13px 18px;
+    border-radius:var(--radius); color:#fff;
+    display:flex; align-items:center; gap:12px;
+    box-shadow:var(--shadow); cursor:pointer; transition:transform 0.15s;
+  }
+  .kpi-card:hover { transform:translateY(-2px); }
+  .kpi-blue  { background:linear-gradient(135deg, #1e5fb4, #2f7cf6); }
+  .kpi-green { background:linear-gradient(135deg, #1e7a42, #27a85e); }
+  .kpi-red   { background:linear-gradient(135deg, #a82c20, #e74c3c); }
+  .kpi-amber { background:linear-gradient(135deg, #b5590f, #e67e22); }
+  .kpi-gold  { background:linear-gradient(135deg, #a07a00, #f39c12); }
+  .kpi-icon { font-size:26px; }
+  .kpi-label { font-size:12px; opacity:0.85; font-weight:500; }
+  .kpi-val { font-family:'Rajdhani', sans-serif; font-size:28px; font-weight:700; line-height:1; }
+
+  /* Main grid */
+  .main-grid { display:grid; grid-template-columns:1fr 320px; gap:16px; margin-bottom:16px; }
+
+  /* Cards */
+  .card {
+    background:var(--card); border-radius:var(--radius);
+    box-shadow:var(--shadow); overflow:hidden;
+  }
+  .card-header {
+    padding:14px 18px 10px; display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid var(--border);
+  }
+  .card-title { display:flex; align-items:center; gap:8px; font-family:'Rajdhani', sans-serif; font-size:16px; font-weight:700; color:var(--navy); }
+  .card-title span { font-size:18px; }
+  .card-dots { color:var(--muted); cursor:pointer; font-size:20px; letter-spacing:2px; }
+
+  /* Map */
+  .map-container { position:relative; background:#e8f0fe; overflow:hidden; }
+  .map-svg-wrap { width:100%; height:320px; }
+  .map-svg-wrap svg { width:100%; height:100%; }
+
+  /* Truck Details */
+  .truck-details { padding:18px; }
+  .truck-id { font-family:'Rajdhani', sans-serif; font-size:22px; font-weight:700; color:var(--blue); }
+  .detail-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:14px; }
+  .detail-row:last-child { border-bottom:none; }
+  .detail-label { color:var(--muted); font-weight:500; }
+  .detail-val { font-weight:700; color:var(--navy); }
+  .detail-val.blue { color:var(--blue); }
+  .detail-val.green { color:var(--green); }
+  .detail-val.orange { color:var(--orange); }
+  .detail-val.red { color:var(--red); }
+
+  /* Lower grid */
+  .lower-grid { display:grid; grid-template-columns:320px 1fr 320px; gap:16px; margin-bottom:16px; }
+
+  /* Alerts */
+  .alert-list { padding:10px 0; }
+  .alert-item { display:flex; align-items:center; gap:10px; padding:9px 18px; border-bottom:1px solid var(--border); font-size:13px; transition:background 0.15s; cursor:pointer; }
+  .alert-item:last-child { border-bottom:none; }
+  .alert-item:hover { background:#f4f7fb; }
+  .alert-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .dot-red { background:var(--red-light); box-shadow:0 0 0 3px rgba(231,76,60,0.2); }
+  .dot-amber { background:var(--amber); box-shadow:0 0 0 3px rgba(243,156,18,0.2); }
+  .alert-time { color:var(--muted); font-size:11.5px; min-width:54px; }
+  .alert-id { font-weight:700; color:var(--navy); margin-right:4px; }
+  .alert-msg { color:var(--muted); }
+
+  /* Charts */
+  .chart-area { padding:14px 18px 16px; }
+  .chart-tabs { display:flex; gap:8px; font-size:12px; color:var(--muted); margin-bottom:12px; }
+  .chart-tab { cursor:pointer; padding:2px 8px; border-radius:4px; transition:all 0.15s; }
+  .chart-tab.active { background:var(--blue); color:#fff; }
+  .chart-svg { width:100%; }
+
+  /* Trip History */
+  .trip-section { margin-bottom:16px; }
+  .trip-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .trip-table th { padding:10px 16px; background:#f4f7fb; color:var(--muted); font-weight:600; text-align:left; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; }
+  .trip-table td { padding:10px 16px; border-bottom:1px solid var(--border); color:var(--text); }
+  .trip-table tr:last-child td { border-bottom:none; }
+  .trip-table tr:hover td { background:#f8fafd; }
+  .status-pill { padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; letter-spacing:0.3px; }
+  .pill-green { background:#e6f7ee; color:var(--green); }
+  .pill-blue  { background:#e7f1ff; color:var(--blue); }
+  .pill-amber { background:#fff6e0; color:var(--orange); }
+
+  /* Footer bar */
+  .footer-bar {
+    background:#fff; border-top:1px solid var(--border);
+    padding:14px 24px; display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:10px; position:sticky; bottom:0;
+    box-shadow:0 -2px 12px rgba(30,55,100,0.07);
+  }
+  .footer-left { display:flex; gap:10px; }
+  .footer-right { display:flex; gap:10px; }
+  .btn {
+    padding:9px 20px; border-radius:8px; font-family:'Exo 2', sans-serif;
+    font-size:13px; font-weight:600; cursor:pointer; border:none; transition:all 0.2s;
+    display:flex; align-items:center; gap:7px;
+  }
+  .btn-ghost { background:#f0f4f9; color:var(--navy); border:1px solid var(--border); }
+  .btn-ghost:hover { background:#e4eaf3; }
+  .btn-green { background:linear-gradient(135deg, #1e7a42, #27a85e); color:#fff; }
+  .btn-green:hover { box-shadow:0 4px 14px rgba(39,168,94,0.35); transform:translateY(-1px); }
+  .btn-blue { background:linear-gradient(135deg, #1e5fb4, #2f7cf6); color:#fff; }
+  .btn-blue:hover { box-shadow:0 4px 14px rgba(47,124,246,0.35); transform:translateY(-1px); }
+  .btn-navy { background:linear-gradient(135deg, #132248, var(--navy)); color:#fff; }
+  .btn-navy:hover { box-shadow:0 4px 14px rgba(26,47,94,0.35); transform:translateY(-1px); }
+
+  /* Animations */
+  .pulse { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .fade-in { animation: fadeIn 0.5s ease both; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ LOGIN PAGE ═══════════════════════ -->
+<div id="login-page">
+  <div class="login-grid"></div>
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">🚛</div>
+      <div>
+        <h1>FreightTrack Pro</h1>
+        <span>Fleet Monitoring System</span>
+      </div>
+    </div>
+    <div class="login-divider"></div>
+    <div class="login-title">Sign in to your account</div>
+    <div class="login-sub">Enter your credentials to access the dashboard</div>
+    <div class="form-group">
+      <label>User ID</label>
+      <input type="text" id="login-id" placeholder="e.g. admin" autocomplete="username">
+      <div class="login-hint">Hint: use <b style="color:rgba(255,255,255,0.6)">admin</b></div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-pw" placeholder="Enter password" autocomplete="current-password">
+      <div class="login-hint">Hint: use <b style="color:rgba(255,255,255,0.6)">admin123</b></div>
+    </div>
+    <button class="login-btn" onclick="doLogin()">🔐 &nbsp;SIGN IN</button>
+    <div class="login-error" id="login-error">❌ Invalid credentials. Try admin / admin123</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ DASHBOARD ═══════════════════════ -->
+<div id="dashboard">
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="nav-brand-icon">🚛</span>
+      <h1>Freight Monitoring Dashboard</h1>
+    </div>
+    <div class="nav-right">
+      <div class="nav-btn">👤 Admin ▾</div>
+      <div class="nav-btn">📅 April 24, 2024 ▾</div>
+      <div class="nav-btn nav-bell">
+        🔔
+        <span class="badge">3</span>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">⏏ Logout</button>
+    </div>
+  </nav>
+
+  <div class="content">
+
+    <!-- KPI Row -->
+    <div class="kpi-row fade-in">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-icon">🚛</div>
+        <div><div class="kpi-label">Active Trucks</div><div class="kpi-val">28</div></div>
+      </div>
+      <div class="kpi-card kpi-green">
+        <div class="kpi-icon">📍</div>
+        <div><div class="kpi-label">Live Locations</div><div class="kpi-val">21</div></div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div class="kpi-icon">⚠️</div>
+        <div><div class="kpi-label">Overload Alerts</div><div class="kpi-val">5</div></div>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-icon">🌡️</div>
+        <div><div class="kpi-label">Temp Alerts</div><div class="kpi-val">3</div></div>
+      </div>
+      <div class="kpi-card kpi-gold">
+        <div class="kpi-icon">💧</div>
+        <div><div class="kpi-label">Humidity Alerts</div><div class="kpi-val">4</div></div>
+      </div>
+    </div>
+
+    <!-- Map + Truck Details -->
+    <div class="main-grid fade-in">
+      <!-- Live Fleet Map -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span>📍</span> Live Fleet Map</div>
+          <div class="card-dots">···</div>
+        </div>
+        <div class="map-container">
+          <div class="map-svg-wrap">
+            <svg viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+              <!-- Road network background -->
+              <rect width="800" height="320" fill="#e8f0e0"/>
+              <!-- Water body -->
+              <ellipse cx="680" cy="250" rx="100" ry="60" fill="#aad4f5" opacity="0.6"/>
+              <ellipse cx="720" cy="300" rx="80" ry="40" fill="#aad4f5" opacity="0.5"/>
+              <!-- Green areas -->
+              <rect x="0" y="0" width="120" height="100" fill="#c8e6a0" opacity="0.5" rx="4"/>
+              <rect x="580" y="0" width="220" height="100" fill="#c8e6a0" opacity="0.5" rx="4"/>
+              <rect x="300" y="220" width="150" height="100" fill="#c8e6a0" opacity="0.4" rx="4"/>
+              <!-- City blocks -->
+              <rect x="130" y="40" width="40" height="30" fill="#d4cfc8" rx="2"/>
+              <rect x="180" y="40" width="50" height="30" fill="#d4cfc8" rx="2"/>
+              <rect x="240" y="40" width="35" height="30" fill="#d4cfc8" rx="2"/>
+              <rect x="130" y="80" width="60" height="25" fill="#d4cfc8" rx="2"/>
+              <rect x="200" y="80" width="40" height="25" fill="#d4cfc8" rx="2"/>
+              <rect x="400" y="40" width="45" height="35" fill="#d4cfc8" rx="2"/>
+              <rect x="455" y="40" width="35" height="35" fill="#d4cfc8" rx="2"/>
+              <rect x="500" y="40" width="50" height="35" fill="#d4cfc8" rx="2"/>
+              <rect x="400" y="85" width="70" height="25" fill="#d4cfc8" rx="2"/>
+              <rect x="140" y="160" width="50" height="35" fill="#d4cfc8" rx="2"/>
+              <rect x="200" y="160" width="40" height="35" fill="#d4cfc8" rx="2"/>
+              <rect x="250" y="160" width="45" height="35" fill="#d4cfc8" rx="2"/>
+              <rect x="460" y="160" width="50" height="35" fill="#d4cfc8" rx="2"/>
+              <rect x="520" y="160" width="40" height="35" fill="#d4cfc8" rx="2"/>
+              <rect x="560" y="160" width="35" fill="40" height="35" fill="#d4cfc8" rx="2"/>
+              <!-- Major roads (yellow) -->
+              <line x1="0" y1="130" x2="800" y2="130" stroke="#f5d85a" stroke-width="12"/>
+              <line x1="0" y1="128" x2="800" y2="128" stroke="#e8c840" stroke-width="1"/>
+              <line x1="0" y1="142" x2="800" y2="142" stroke="#e8c840" stroke-width="1"/>
+              <line x1="320" y1="0" x2="320" y2="320" stroke="#f5d85a" stroke-width="12"/>
+              <line x1="318" y1="0" x2="318" y2="320" stroke="#e8c840" stroke-width="1"/>
+              <line x1="332" y1="0" x2="332" y2="320" stroke="#e8c840" stroke-width="1"/>
+              <!-- Secondary roads (white) -->
+              <line x1="0" y1="60" x2="800" y2="60" stroke="#ffffff" stroke-width="5"/>
+              <line x1="0" y1="210" x2="800" y2="210" stroke="#ffffff" stroke-width="5"/>
+              <line x1="160" y1="0" x2="160" y2="320" stroke="#ffffff" stroke-width="5"/>
+              <line x1="480" y1="0" x2="480" y2="320" stroke="#ffffff" stroke-width="5"/>
+              <line x1="640" y1="0" x2="640" y2="320" stroke="#ffffff" stroke-width="4"/>
+              <!-- Diagonal road -->
+              <line x1="0" y1="320" x2="400" y2="0" stroke="#f5d85a" stroke-width="8" opacity="0.7"/>
+              <!-- Route lines (blue dashed) -->
+              <polyline points="80,80 200,130 320,90 480,130 640,80" fill="none" stroke="#2f7cf6" stroke-width="2.5" stroke-dasharray="6,4" opacity="0.8"/>
+              <polyline points="160,260 320,210 480,240 640,210" fill="none" stroke="#2f7cf6" stroke-width="2" stroke-dasharray="6,4" opacity="0.6"/>
+
+              <!-- Truck markers: Green (OK) -->
+              <!-- Truck 1 - top left -->
+              <circle cx="80" cy="80" r="20" fill="#1e8a4c" stroke="#fff" stroke-width="3"/>
+              <text x="80" y="85" text-anchor="middle" font-size="16">🚛</text>
+
+              <!-- Truck 2 - top center -->
+              <circle cx="480" cy="75" r="20" fill="#1e8a4c" stroke="#fff" stroke-width="3"/>
+              <text x="480" y="80" text-anchor="middle" font-size="16">🚛</text>
+
+              <!-- Truck 3 - mid right (alert - red) -->
+              <circle cx="640" cy="128" r="22" fill="#c0392b" stroke="#fff" stroke-width="3"/>
+              <text x="640" y="133" text-anchor="middle" font-size="16">🚛</text>
+
+              <!-- Truck 4 - center (alert - red, bigger) -->
+              <circle cx="340" cy="200" r="22" fill="#c0392b" stroke="#fff" stroke-width="3"/>
+              <text x="340" y="205" text-anchor="middle" font-size="16">🚛</text>
+
+              <!-- Truck 5 - bottom center -->
+              <circle cx="560" cy="230" r="20" fill="#1e8a4c" stroke="#fff" stroke-width="3"/>
+              <text x="560" y="235" text-anchor="middle" font-size="16">🚛</text>
+
+              <!-- Warning triangle -->
+              <polygon points="235,118 255,148 215,148" fill="#f39c12" stroke="#fff" stroke-width="2"/>
+              <text x="235" y="144" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold">!</text>
+
+              <!-- Pulse ring on alert truck -->
+              <circle cx="340" cy="200" r="30" fill="none" stroke="#c0392b" stroke-width="2" opacity="0.4">
+                <animate attributeName="r" values="22;38;22" dur="2s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/>
+              </circle>
+
+              <!-- Map attribution -->
+              <rect x="0" y="305" width="800" height="15" fill="rgba(0,0,0,0.1)"/>
+              <text x="10" y="315" font-size="9" fill="#666">© FreightTrack Map Data</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Truck Details -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span>🚛</span> Truck Details</div>
+        </div>
+        <div class="truck-details">
+          <div class="detail-row">
+            <span class="detail-label">Truck ID:</span>
+            <span class="detail-val truck-id">TRK102</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Location:</span>
+            <span class="detail-val blue">Dallas, TX</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Humidity:</span>
+            <span class="detail-val blue">72 %RH</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Load:</span>
+            <span class="detail-val orange">18.5 Tons</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Temperature:</span>
+            <span class="detail-val">4°C</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Driver Status:</span>
+            <span class="detail-val red pulse">⚠ Fatigue Warning</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerts + Speed & Load + Temp Graph -->
+    <div class="lower-grid fade-in">
+
+      <!-- Alerts -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span>🔔</span> Alerts & Notifications</div>
+          <div class="card-dots">···</div>
+        </div>
+        <div class="alert-list">
+          <div class="alert-item">
+            <div class="alert-dot dot-red"></div>
+            <span class="alert-time">10:15 AM</span>
+            <div><span class="alert-id">TRK102</span><span class="alert-msg">Overload Warning</span></div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-dot dot-red"></div>
+            <span class="alert-time">09:50 AM</span>
+            <div><span class="alert-id">TRK215</span><span class="alert-msg">High Temperature</span></div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-dot dot-red"></div>
+            <span class="alert-time">09:30 AM</span>
+            <div><span class="alert-id">TRK087</span><span class="alert-msg">Harsh Braking</span></div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-dot dot-amber"></div>
+            <span class="alert-time">09:05 AM</span>
+            <div><span class="alert-id">TRK134</span><span class="alert-msg">High Humidity Alert</span></div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-dot dot-amber"></div>
+            <span class="alert-time">08:50 AM</span>
+            <div><span class="alert-id">TRK078</span><span class="alert-msg">Low Fuel Warning</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Humidity & Load Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span>💧</span> Humidity & Load</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div class="chart-tabs">
+              <span class="chart-tab active">Daily</span>
+              <span class="chart-tab">Weekly</span>
+            </div>
+            <div class="card-dots">···</div>
+          </div>
+        </div>
+        <div class="chart-area">
+          <svg class="chart-svg" viewBox="0 0 380 190" xmlns="http://www.w3.org/2000/svg">
+            <!-- Grid lines -->
+            <line x1="40" y1="10" x2="40" y2="150" stroke="#e5eaf2" stroke-width="1"/>
+            <line x1="40" y1="10" x2="380" y2="10" stroke="#e5eaf2" stroke-width="1"/>
+            <line x1="40" y1="42" x2="380" y2="42" stroke="#e5eaf2" stroke-width="1"/>
+            <line x1="40" y1="74" x2="380" y2="74" stroke="#e5eaf2" stroke-width="1"/>
+            <line x1="40" y1="106" x2="380" y2="106" stroke="#e5eaf2" stroke-width="1"/>
+            <line x1="40" y1="150" x2="380" y2="150" stroke="#d0d8e6" stroke-width="1"/>
+            <!-- Y axis labels -->
+            <text x="34" y="14" text-anchor="end" font-size="10" fill="#8a96a8">100</text>
+            <text x="34" y="46" text-anchor="end" font-size="10" fill="#8a96a8">75</text>
+            <text x="34" y="78" text-anchor="end" font-size="10" fill="#8a96a8">50</text>
+            <text x="34" y="110" text-anchor="end" font-size="10" fill="#8a96a8">25</text>
+            <text x="34" y="154" text-anchor="end" font-size="10" fill="#8a96a8">0</text>
+            <!-- X axis labels -->
+            <text x="65"  y="165" text-anchor="middle" font-size="10" fill="#8a96a8">Mon</text>
+            <text x="110" y="165" text-anchor="middle" font-size="10" fill="#8a96a8">Tue</text>
+            <text x="155" y="165" text-anchor="middle" font-size="10" fill="#8a96a8">Wed</text>
+            <text x="200" y="165" text-anchor="middle" font-size="10" fill="#8a96a8">Thu</text>
+            <text x="245" y="165" text-anchor="middle" font-size="10" fill="#8a96a8">Fri</text>
+            <text x="290" y="165" text-anchor="middle" font-size="10" fill="#8a96a8">Sat</text>
+            <text x="340" y="165" text-anchor="middle" font-size="10" fill="#8a96a8">Sun</text>
+            <!-- Load bars (orange) -->
+            <rect x="50"  y="120" width="30" height="30" fill="#f5a623" opacity="0.7" rx="2"/>
+            <rect x="95"  y="110" width="30" height="40" fill="#f5a623" opacity="0.7" rx="2"/>
+            <rect x="140" y="100" width="30" height="50" fill="#f5a623" opacity="0.7" rx="2"/>
+            <rect x="185" y="90"  width="30" height="60" fill="#f5a623" opacity="0.8" rx="2"/>
+            <rect x="230" y="80"  width="30" height="70" fill="#f5a623" opacity="0.8" rx="2"/>
+            <rect x="275" y="70"  width="30" height="80" fill="#f5a623" opacity="0.85" rx="2"/>
+            <rect x="325" y="55"  width="30" height="95" fill="#f5a623" rx="2"/>
+            <!-- Humidity area fill (teal/blue) -->
+            <polygon points="65,95 110,75 155,85 200,55 245,65 290,45 340,30 340,150 65,150"
+              fill="#0ea5e9" opacity="0.10"/>
+            <!-- Humidity line (teal) -->
+            <polyline points="65,95 110,75 155,85 200,55 245,65 290,45 340,30"
+              fill="none" stroke="#0ea5e9" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- Humidity dots -->
+            <circle cx="65"  cy="95" r="4" fill="#0ea5e9" stroke="#fff" stroke-width="2"/>
+            <circle cx="110" cy="75" r="4" fill="#0ea5e9" stroke="#fff" stroke-width="2"/>
+            <circle cx="155" cy="85" r="4" fill="#0ea5e9" stroke="#fff" stroke-width="2"/>
+            <circle cx="200" cy="55" r="4" fill="#0ea5e9" stroke="#fff" stroke-width="2"/>
+            <circle cx="245" cy="65" r="4" fill="#0ea5e9" stroke="#fff" stroke-width="2"/>
+            <circle cx="290" cy="45" r="4" fill="#0ea5e9" stroke="#fff" stroke-width="2"/>
+            <circle cx="340" cy="30" r="4" fill="#0ea5e9" stroke="#fff" stroke-width="2"/>
+            <!-- Legend -->
+            <rect x="45"  y="176" width="12" height="8" fill="#0ea5e9" rx="2"/>
+            <text x="62"  y="184" font-size="10" fill="#6c7a8d">Humidity (%RH)</text>
+            <rect x="175" y="176" width="12" height="8" fill="#f5a623" rx="2"/>
+            <text x="192" y="184" font-size="10" fill="#6c7a8d">Load (Tons)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Temperature Graph -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span>🌡️</span> Temperature Graph</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div class="chart-tabs">
+              <span class="chart-tab active">Daily</span>
+              <span class="chart-tab">Weekly</span>
+            </div>
+            <div class="card-dots">···</div>
+          </div>
+        </div>
+        <div class="chart-area">
+          <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:8px;">Cargo Temp (°C)</div>
+          <svg class="chart-svg" viewBox="0 0 280 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- Grid -->
+            <line x1="10" y1="10" x2="270" y2="10" stroke="#e5eaf2" stroke-width="1"/>
+            <line x1="10" y1="50" x2="270" y2="50" stroke="#e5eaf2" stroke-width="1"/>
+            <line x1="10" y1="90" x2="270" y2="90" stroke="#e5eaf2" stroke-width="1"/>
+            <line x1="10" y1="130" x2="270" y2="130" stroke="#d0d8e6" stroke-width="1"/>
+            <text x="5" y="14" font-size="9" fill="#8a96a8" text-anchor="end">40</text>
+            <text x="5" y="54" font-size="9" fill="#8a96a8" text-anchor="end">30</text>
+            <text x="5" y="94" font-size="9" fill="#8a96a8" text-anchor="end">20</text>
+            <!-- Area fill (blue) -->
+            <polygon points="20,80 65,70 110,65 155,90 200,75 245,60 270,50 270,130 20,130"
+              fill="#2f7cf6" opacity="0.12"/>
+            <!-- Area fill (orange) -->
+            <polygon points="20,100 65,90 110,95 155,75 200,60 245,40 270,30 270,130 20,130"
+              fill="#e67e22" opacity="0.1"/>
+            <!-- Blue line -->
+            <polyline points="20,80 65,70 110,65 155,90 200,75 245,60 270,50"
+              fill="none" stroke="#2f7cf6" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- Orange line -->
+            <polyline points="20,100 65,90 110,95 155,75 200,60 245,40 270,30"
+              fill="none" stroke="#e67e22" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- Dots blue -->
+            <circle cx="20" cy="80" r="4" fill="#2f7cf6" stroke="#fff" stroke-width="2"/>
+            <circle cx="65" cy="70" r="4" fill="#2f7cf6" stroke="#fff" stroke-width="2"/>
+            <circle cx="110" cy="65" r="4" fill="#2f7cf6" stroke="#fff" stroke-width="2"/>
+            <circle cx="155" cy="90" r="4" fill="#2f7cf6" stroke="#fff" stroke-width="2"/>
+            <circle cx="200" cy="75" r="4" fill="#2f7cf6" stroke="#fff" stroke-width="2"/>
+            <circle cx="245" cy="60" r="4" fill="#2f7cf6" stroke="#fff" stroke-width="2"/>
+            <!-- Dots orange -->
+            <circle cx="20" cy="100" r="4" fill="#e67e22" stroke="#fff" stroke-width="2"/>
+            <circle cx="65" cy="90" r="4" fill="#e67e22" stroke="#fff" stroke-width="2"/>
+            <circle cx="110" cy="95" r="4" fill="#e67e22" stroke="#fff" stroke-width="2"/>
+            <circle cx="155" cy="75" r="4" fill="#e67e22" stroke="#fff" stroke-width="2"/>
+            <circle cx="200" cy="60" r="4" fill="#e67e22" stroke="#fff" stroke-width="2"/>
+            <circle cx="245" cy="40" r="4" fill="#e67e22" stroke="#fff" stroke-width="2"/>
+            <!-- Legend -->
+            <line x1="15" y1="147" x2="30" y2="147" stroke="#2f7cf6" stroke-width="2"/>
+            <text x="35" y="151" font-size="9" fill="#6c7a8d">Truck A</text>
+            <line x1="90" y1="147" x2="105" y2="147" stroke="#e67e22" stroke-width="2"/>
+            <text x="110" y="151" font-size="9" fill="#6c7a8d">Truck B</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trip History -->
+    <div class="card trip-section fade-in">
+      <div class="card-header">
+        <div class="card-title"><span>🗂️</span> Trip History</div>
+        <div class="card-dots">···</div>
+      </div>
+      <table class="trip-table">
+        <thead>
+          <tr>
+            <th>Truck ID</th><th>Driver</th><th>Origin</th><th>Destination</th>
+            <th>Departure</th><th>Arrival</th><th>Load (Tons)</th><th>Humidity (%RH)</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>TRK102</b></td><td>James Wilson</td><td>Houston, TX</td><td>Dallas, TX</td>
+            <td>08:00 AM</td><td>12:30 PM</td><td>18.5</td><td><span style="color:#0ea5e9;font-weight:700">72%</span></td>
+            <td><span class="status-pill pill-blue">In Transit</span></td>
+          </tr>
+          <tr>
+            <td><b>TRK215</b></td><td>Sarah Lee</td><td>Austin, TX</td><td>San Antonio, TX</td>
+            <td>07:30 AM</td><td>10:00 AM</td><td>12.0</td><td><span style="color:#1e8a4c;font-weight:700">58%</span></td>
+            <td><span class="status-pill pill-green">Delivered</span></td>
+          </tr>
+          <tr>
+            <td><b>TRK087</b></td><td>Mike Torres</td><td>Dallas, TX</td><td>Lubbock, TX</td>
+            <td>09:00 AM</td><td>02:00 PM</td><td>20.1</td><td><span style="color:#e74c3c;font-weight:700">89% ⚠</span></td>
+            <td><span class="status-pill pill-amber">Delayed</span></td>
+          </tr>
+          <tr>
+            <td><b>TRK134</b></td><td>Anna Smith</td><td>El Paso, TX</td><td>Odessa, TX</td>
+            <td>06:45 AM</td><td>11:15 AM</td><td>9.8</td><td><span style="color:#1e8a4c;font-weight:700">45%</span></td>
+            <td><span class="status-pill pill-green">Delivered</span></td>
+          </tr>
+          <tr>
+            <td><b>TRK078</b></td><td>Ron Davis</td><td>Fort Worth, TX</td><td>Amarillo, TX</td>
+            <td>10:00 AM</td><td>04:30 PM</td><td>15.3</td><td><span style="color:#f39c12;font-weight:700">76%</span></td>
+            <td><span class="status-pill pill-blue">In Transit</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- Footer Bar -->
+  <div class="footer-bar">
+    <div class="footer-left">
+      <button class="btn btn-ghost">📋 View Reports</button>
+      <button class="btn btn-ghost">🔧 Maintenance Logs</button>
+    </div>
+    <div class="footer-right">
+      <button class="btn btn-green">🚛 Add Truck</button>
+      <button class="btn btn-blue">🔔 Set Alerts</button>
+      <button class="btn btn-navy">👥 Manage Users</button>
+    </div>
+  </div>
+
+</div><!-- /dashboard -->
+
+<script>
+  function doLogin() {
+    const id = document.getElementById('login-id').value.trim();
+    const pw = document.getElementById('login-pw').value.trim();
+    const err = document.getElementById('login-error');
+    if (id === 'admin' && pw === 'admin123') {
+      document.getElementById('login-page').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      err.style.display = 'none';
+    } else {
+      err.style.display = 'block';
+      document.getElementById('login-id').style.borderColor = '#ff6b6b';
+      document.getElementById('login-pw').style.borderColor = '#ff6b6b';
+      setTimeout(() => {
+        document.getElementById('login-id').style.borderColor = '';
+        document.getElementById('login-pw').style.borderColor = '';
+      }, 1500);
+    }
+  }
+
+  function doLogout() {
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('login-page').style.display = 'flex';
+    document.getElementById('login-id').value = '';
+    document.getElementById('login-pw').value = '';
+  }
+
+  // Allow Enter key on login
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && document.getElementById('login-page').style.display !== 'none') {
+      doLogin();
+    }
+  });
+
+  // Chart tab toggle
+  document.querySelectorAll('.chart-tabs').forEach(tabs => {
+    tabs.querySelectorAll('.chart-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+      });
+    });
+  });
+</script>
+<script>
+const API_URL = "https://rz3z4wljn5.execute-api.ap-southeast-2.amazonaws.com/data";
+
+async function fetchTruckData() {
+  try {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+
+    // Update Truck Details section
+    document.querySelector(".truck-id").innerText = data.truckId;
+    document.querySelector(".detail-val.blue").innerText = data.location;
+    document.querySelector(".detail-val.orange").innerText = data.weight + " Kg";
+    
+    // temperature row (5th detail row)
+    document.querySelectorAll(".detail-val")[3].innerText = data.temperature + " °C";
+
+  } catch (err) {
+    console.log("API Error:", err);
+  }
+}
+
+// refresh every 3 sec
+setInterval(fetchTruckData, 3000);
+fetchTruckData();
+</script>
+</body>
+</html>
